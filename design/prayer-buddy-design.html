@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>رفيق الصلاة — التصميم المرجعي</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --deep:#0A3B2E; --deep-2:#0F4A3A; --deep-line:#2A6B57; --skyline:#10503D; --pill:#134A3A;
+  --primary:#11694A; --primary-dark:#0C5038; --mint:#E6F0EB; --mint-header:#E3EFE9; --skyline-light:#CDE2D8;
+  --bg:#F3F6F4; --card:#FFFFFF; --line:#E3EAE6; --line-2:#D5DEDA; --empty:#C3CEC9;
+  --ink:#13231D; --muted:#5A6B64; --muted-2:#4D5E57; --on-deep-muted:#A8CBBE; --on-deep:#DCEDE6;
+  --orange:#D9741E; --orange-2:#E07B24; --orange-text:#A9550C; --orange-icon:#C2620F; --cream:#FDF3E7; --cream-line:#F5DDC3; --orange-dash:#E2B98F; --gold:#F0A94B; --moon:#E9B872;
+  --shadow-card:0 2px 8px rgba(10,59,46,.06); --shadow-float:0 6px 20px rgba(10,59,46,.10);
+}
+*{box-sizing:border-box}
+body{margin:0;background:#DDE5E1;font-family:'Cairo',sans-serif;color:var(--ink)}
+button,input{font-family:inherit}
+a{color:var(--primary-dark)}
+.board{display:flex;flex-wrap:wrap;gap:40px;justify-content:center;padding:40px 20px}
+.screen-wrap{display:flex;flex-direction:column;gap:10px;align-items:center}
+.screen-label{font-size:14px;font-weight:700;color:var(--muted-2)}
+.phone{width:390px;height:844px;background:var(--bg);position:relative;overflow:hidden;display:flex;flex-direction:column;border-radius:36px;box-shadow:0 20px 50px rgba(10,59,46,.18)}
+.skyline{position:absolute;left:0;bottom:0;width:100%;height:120px}
+.card{background:var(--card);border-radius:18px;box-shadow:var(--shadow-card)}
+.h2{margin:0;font-size:16px;font-weight:800}
+.muted{color:var(--muted)}
+.icon-btn{width:44px;height:44px;border-radius:22px;background:#fff;display:flex;align-items:center;justify-content:center;color:var(--ink);border:none;cursor:pointer}
+.btn-primary{height:56px;border:none;border-radius:16px;background:var(--primary-dark);color:#fff;font-size:17px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 6px 16px rgba(12,80,56,.3)}
+/* bottom nav */
+.nav{position:absolute;left:0;right:0;bottom:0;height:76px;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:space-around;align-items:center;padding-bottom:8px}
+.nav a{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--muted);text-decoration:none;min-width:64px;cursor:pointer}
+.nav a.active{color:var(--primary-dark);font-weight:700}
+/* home */
+.tabs{margin:14px 16px 0;display:flex;background:var(--line);border-radius:14px;padding:4px;gap:4px}
+.tabs button{flex:1;height:42px;border:none;border-radius:11px;font-size:15px;cursor:pointer;background:transparent;color:var(--muted);font-weight:600}
+.tabs button.on{background:var(--primary-dark);color:#fff;font-weight:700}
+.row{display:flex;align-items:center;gap:10px;padding:6px 14px;background:#fff;border-radius:16px;box-shadow:0 1px 3px rgba(10,59,46,.06)}
+.me-btn{width:44px;height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;background:#fff;border:2px solid var(--primary)}
+.me-btn.done{background:var(--primary);border:none;box-shadow:0 3px 8px rgba(17,105,74,.3)}
+.him-done{width:28px;height:28px;border-radius:14px;background:var(--orange);display:flex;align-items:center;justify-content:center}
+.him-not{width:26px;height:26px;border-radius:13px;border:2px dashed var(--orange-dash)}
+.bell-btn{width:44px;height:44px;border-radius:14px;border:none;background:var(--cream);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.toast{position:absolute;left:16px;right:16px;bottom:92px;background:var(--deep);color:#fff;border-radius:14px;padding:12px 16px;font-size:14px;font-weight:600;display:none;align-items:center;gap:10px;box-shadow:0 6px 20px rgba(10,59,46,.25)}
+.toast.show{display:flex}
+/* remind */
+.chip{height:40px;padding:0 16px;border-radius:20px;font-size:14px;cursor:pointer;flex:none;background:#fff;color:var(--ink);border:1px solid var(--line-2);font-weight:600}
+.chip.on{background:var(--primary-dark);color:#fff;border-color:var(--primary-dark);font-weight:700}
+.method{display:flex;align-items:center;gap:12px;min-height:50px;padding:8px 14px;border-radius:14px;font-size:15px;font-weight:600;cursor:pointer;color:var(--ink);background:#fff;border:2px solid transparent;box-shadow:0 1px 3px rgba(10,59,46,.06);text-align:right}
+.method .dot{width:20px;height:20px;border-radius:10px;flex:none;border:2px solid #A9B6B1}
+.method .bell{display:none}
+.method.on{background:var(--cream);border-color:var(--orange);box-shadow:none}
+.method.on .dot{border:6px solid var(--orange);background:#fff}
+.method.on .bell{display:block}
+.switch{width:50px;height:30px;border-radius:15px;border:none;padding:4px;cursor:pointer;display:flex;flex:none;background:#CDD6D2;justify-content:flex-start}
+.switch span{width:22px;height:22px;border-radius:11px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.switch[aria-checked="true"]{background:var(--primary);justify-content:flex-end}
+/* week */
+.grid-row{display:grid;grid-template-columns:64px repeat(5,minmax(0,1fr));align-items:center;height:38px;border-radius:10px;padding:0 4px}
+.cell{width:26px;height:26px;border-radius:13px;display:flex;align-items:center;justify-content:center;margin:auto}
+.cell.both{background:var(--primary)}
+.cell.me{background:linear-gradient(to right,var(--line) 50%,var(--primary) 50%)}
+.cell.him{background:linear-gradient(to right,var(--orange-2) 50%,var(--line) 50%)}
+.cell.none{border:2px solid var(--empty)}
+.stat{background:#fff;border-radius:16px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;gap:2px;box-shadow:var(--shadow-card)}
+.stat .lbl{font-size:12px;color:var(--muted)}
+.stat .val{font-size:20px;font-weight:800;line-height:1.3}
+</style>
+</head>
+<body>
+
+<!-- Reusable icons -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></g></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5V21h-6v-6H9v6H3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-home-fill" viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5V21h-6v-6H9v6H3z" fill="currentColor"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M5 20V12M10 20V6M15 20v-9M20 20V9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-3.9 3.1-7 7-7s7 3.1 7 7"/><path d="M16 3.1a4 4 0 0 1 0 7.8M22 21c0-3-1.8-5.6-4.5-6.6"/></g></symbol>
+    <symbol id="i-users-fill" viewBox="0 0 24 24"><g fill="currentColor"><circle cx="9" cy="7.5" r="3.5"/><path d="M2 20c0-3.9 3.1-7 7-7s7 3.1 7 7z"/><circle cx="17" cy="8.5" r="2.8" opacity=".6"/><path d="M17.5 13c2.6.4 4.5 2.7 4.5 5.5V20h-4.6c0-2.6-.9-4.9-2.4-6.6.8-.3 1.6-.4 2.5-.4z" opacity=".6"/></g></symbol>
+    <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-6 1-9.5z" fill="currentColor"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-4.5"/></g></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></g></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></g></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></g></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></g></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M11 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <!-- Mosque skyline (decorative). Fill comes from the <svg> using it. -->
+    <symbol id="skyline" viewBox="0 0 360 120">
+      <rect x="30" y="30" width="10" height="90"/><rect x="27" y="55" width="16" height="4"/><path d="M30 30 L35 12 L40 30 Z"/>
+      <path d="M80 120 V100 C80 88 90 82 97 80 C104 82 114 88 114 100 V120 Z"/>
+      <path d="M110 120 V88 C110 60 135 44 160 40 C185 44 210 60 210 88 V120 Z"/><rect x="158.5" y="24" width="3" height="16"/><circle cx="160" cy="22" r="3"/>
+      <path d="M206 120 V100 C206 88 216 82 223 80 C230 82 240 88 240 100 V120 Z"/>
+      <rect x="280" y="24" width="10" height="96"/><rect x="277" y="50" width="16" height="4"/><path d="M280 24 L285 6 L290 24 Z"/>
+      <rect x="0" y="112" width="360" height="8"/>
+    </symbol>
+    <symbol id="moon" viewBox="0 0 360 120"><path d="M332 18 a12 12 0 1 0 12 18 a9 9 0 1 1 -12 -18 Z"/></symbol>
+  </defs>
+</svg>
+
+<div class="board">
+
+<!-- ===================== 1. الرئيسية ===================== -->
+<div class="screen-wrap"><span class="screen-label">١ · الرئيسية</span>
+<div class="phone" id="home">
+  <header style="position:relative;background:var(--deep);padding:20px 20px 52px;border-radius:0 0 28px 28px;overflow:hidden">
+    <svg class="skyline" preserveAspectRatio="xMidYMax meet" fill="var(--skyline)" aria-hidden="true"><use href="#skyline"/></svg>
+    <svg class="skyline" preserveAspectRatio="xMidYMax meet" fill="var(--moon)" aria-hidden="true"><use href="#moon"/></svg>
+    <div style="position:relative;display:flex;flex-direction:column;gap:14px">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start">
+        <div>
+          <span id="dateLine" style="font-size:13px;color:var(--on-deep-muted)">الجمعة</span>
+          <h1 style="margin:0;font-size:26px;font-weight:800;color:#fff;display:flex;align-items:center;gap:8px">نهارك سعيد <svg width="24" height="24" style="color:var(--gold)" aria-hidden="true"><use href="#i-sun"/></svg></h1>
+        </div>
+        <span style="display:flex;align-items:center;gap:6px;background:var(--pill);color:#fff;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700"><svg width="16" height="16" style="color:#F08A2C" aria-hidden="true"><use href="#i-flame"/></svg>٦ أيام</span>
+      </div>
+      <div style="background:var(--deep-2);border:1px solid var(--deep-line);border-radius:20px;padding:14px 18px;display:flex;align-items:flex-end;justify-content:space-between">
+        <div style="display:flex;flex-direction:column">
+          <span style="font-size:13px;color:var(--on-deep-muted)">الصلاة القادمة</span>
+          <span style="font-size:30px;font-weight:800;color:#fff;line-height:1.4">العشاء</span>
+          <span style="font-size:15px;color:var(--on-deep)">٦:٢٥ م</span>
+        </div>
+        <span style="display:flex;align-items:center;gap:6px;background:#fff;color:var(--deep);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700"><svg width="16" height="16" aria-hidden="true"><use href="#i-clock"/></svg>٤٥ دقيقة</span>
+      </div>
+    </div>
+  </header>
+
+  <div style="position:relative;margin:-32px 16px 0;background:#fff;border-radius:20px;box-shadow:var(--shadow-float);padding:14px 16px;display:flex;align-items:center">
+    <div style="flex:1;display:flex;align-items:center;gap:10px">
+      <span style="width:40px;height:40px;border-radius:20px;background:var(--mint);display:flex;align-items:center;justify-content:center;color:var(--primary)"><svg width="22" height="22" aria-hidden="true"><use href="#i-shield"/></svg></span>
+      <div style="display:flex;flex-direction:column"><span style="font-size:12px" class="muted">صلواتك النهارده</span><span style="font-size:20px;font-weight:800;color:var(--primary);line-height:1.3"><span id="myCount">٣</span> من ٥</span></div>
+    </div>
+    <span style="width:1px;height:40px;background:var(--line);margin:0 10px"></span>
+    <div style="flex:1;display:flex;align-items:center;gap:10px">
+      <span style="width:40px;height:40px;border-radius:20px;background:var(--cream);color:var(--orange-text);display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:800">م</span>
+      <div style="display:flex;flex-direction:column"><span style="font-size:12px" class="muted">محمد · <a data-go="remind" style="color:var(--orange-text);font-weight:700;text-decoration:none;cursor:pointer">فكّره</a></span><span style="font-size:20px;font-weight:800;color:var(--orange-text);line-height:1.3"><span id="hisCount">٢</span> من ٥</span></div>
+    </div>
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button class="on" data-tab="fard" role="tab">الفروض</button>
+    <button data-tab="sunan" role="tab">السنن</button>
+  </div>
+
+  <div style="flex:1;min-height:0;overflow-y:auto;padding:12px 16px 96px;display:flex;flex-direction:column;gap:8px">
+    <div style="display:flex;align-items:center;gap:10px;padding:0 14px;font-size:12px" class="muted">
+      <span style="flex:1">الصلاة</span><span style="width:44px;text-align:center">أنا</span><span style="width:36px;text-align:center">محمد</span><span style="width:44px"></span>
+    </div>
+    <div id="rows" style="display:flex;flex-direction:column;gap:8px"></div>
+  </div>
+
+  <div class="toast" role="status" id="toast"><svg width="18" height="18" style="color:var(--gold)" aria-hidden="true"><use href="#i-bell"/></svg><span></span></div>
+  <nav class="nav" data-active="home"></nav>
+</div></div>
+
+<!-- ===================== 2. التذكير ===================== -->
+<div class="screen-wrap"><span class="screen-label">٢ · فكّر صاحبك</span>
+<div class="phone" id="remind">
+  <header style="position:relative;background:var(--mint-header);padding:16px 20px 22px;border-radius:0 0 28px 28px;overflow:hidden">
+    <svg class="skyline" style="height:110px" preserveAspectRatio="xMidYMax meet" fill="var(--skyline-light)" aria-hidden="true"><use href="#skyline"/></svg>
+    <div style="position:relative;display:flex;flex-direction:column;gap:14px">
+      <div style="display:flex;justify-content:flex-end"><button class="icon-btn" data-go="home" aria-label="رجوع"><svg width="20" height="20" aria-hidden="true"><use href="#i-back"/></svg></button></div>
+      <div style="display:flex;align-items:center;gap:12px">
+        <span style="width:52px;height:52px;border-radius:26px;background:var(--gold);border:3px solid #fff;color:#5A2E06;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800">م</span>
+        <div><h1 style="margin:0;font-size:24px;font-weight:800;line-height:1.4">فكّر محمد</h1><span style="font-size:13px;color:var(--muted-2)">اختار إمتى وإزاي يوصله التذكير</span></div>
+      </div>
+    </div>
+  </header>
+  <div style="padding:16px 16px 24px;display:flex;flex-direction:column;gap:16px;flex:1;min-height:0">
+    <div id="chips" style="display:flex;gap:8px;overflow-x:auto"></div>
+    <div style="display:flex;flex-direction:column;gap:8px"><h2 class="h2">طريقة التذكير</h2><div id="methods" style="display:flex;flex-direction:column;gap:8px"></div></div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <h2 class="h2">إعدادات إضافية</h2>
+      <div style="background:#fff;border-radius:16px;box-shadow:0 1px 3px rgba(10,59,46,.06)">
+        <div style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid #EDF1EF">
+          <div style="flex:1;display:flex;flex-direction:column"><span style="font-size:15px;font-weight:700">رسالة تحفيزية يومية</span><span style="font-size:12px" class="muted">رسالة قصيرة تشجعه على الالتزام</span></div>
+          <button class="switch" role="switch" aria-checked="true" aria-label="رسالة تحفيزية يومية"><span></span></button>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;padding:12px 14px">
+          <div style="flex:1;display:flex;flex-direction:column"><span style="font-size:15px;font-weight:700">أذكار بعد الصلاة</span><span style="font-size:12px" class="muted">تظهر له بعد ما يعلّم إنه صلّى</span></div>
+          <button class="switch" role="switch" aria-checked="false" aria-label="أذكار بعد الصلاة"><span></span></button>
+        </div>
+      </div>
+    </div>
+    <div style="flex:1"></div>
+    <button class="btn-primary" id="sendBtn"><svg width="20" height="20" aria-hidden="true"><use href="#i-bell"/></svg><span>ابعت التذكير</span></button>
+  </div>
+</div></div>
+
+<!-- ===================== 3. الإحصائيات ===================== -->
+<div class="screen-wrap"><span class="screen-label">٣ · الإحصائيات</span>
+<div class="phone" id="week">
+  <div style="padding:20px 16px 96px;display:flex;flex-direction:column;gap:14px">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div>
+        <h1 style="margin:0;font-size:26px;font-weight:800;display:flex;align-items:center;gap:8px;line-height:1.4"><svg width="24" height="24" style="color:var(--primary-dark)" aria-hidden="true"><use href="#i-calendar"/></svg>الأسبوع ده</h1>
+        <span style="font-size:13px" class="muted">٥ – ١١ ديسمبر</span>
+      </div>
+      <button class="icon-btn" data-go="home" aria-label="رجوع للرئيسية" style="box-shadow:0 1px 3px rgba(10,59,46,.08)"><svg width="20" height="20" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+      <div class="stat"><span style="width:32px;height:32px;border-radius:16px;background:var(--primary);display:flex;align-items:center;justify-content:center;color:#fff"><svg width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg></span><span class="lbl">إجمالي صلواتك</span><span class="val">٣١ <span style="font-size:13px;font-weight:600" class="muted">/ ٣٥</span></span></div>
+      <div class="stat"><svg width="32" height="32" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="14" fill="none" stroke="var(--line)" stroke-width="5"/><circle cx="18" cy="18" r="14" fill="none" stroke="var(--primary)" stroke-width="5" stroke-dasharray="78 88" stroke-linecap="round" transform="rotate(-90 18 18)"/></svg><span class="lbl">نسبة الالتزام</span><span class="val">٨٩٪</span></div>
+      <div class="stat"><span style="width:32px;height:32px;border-radius:16px;background:var(--cream);display:flex;align-items:center;justify-content:center;color:var(--orange-2)"><svg width="18" height="18" aria-hidden="true"><use href="#i-flame"/></svg></span><span class="lbl">أيام كاملة سوا</span><span class="val">٤ أيام</span></div>
+    </div>
+    <div style="display:flex;gap:14px;font-size:12px;color:var(--muted-2);align-items:center;justify-content:center">
+      <span style="display:flex;align-items:center;gap:6px"><span class="cell both" style="width:14px;height:14px;margin:0"></span>انتوا الاتنين</span>
+      <span style="display:flex;align-items:center;gap:6px"><span class="cell me" style="width:14px;height:14px;margin:0"></span>أنت بس</span>
+      <span style="display:flex;align-items:center;gap:6px"><span class="cell him" style="width:14px;height:14px;margin:0"></span>محمد بس</span>
+      <span style="display:flex;align-items:center;gap:6px"><span class="cell none" style="width:14px;height:14px;margin:0"></span>محدش</span>
+    </div>
+    <div class="card" style="padding:10px;display:flex;flex-direction:column;gap:2px">
+      <div class="grid-row" style="height:auto;font-size:12px;font-weight:600;color:var(--muted);text-align:center;padding-bottom:6px"><span style="text-align:right">اليوم</span><span>فجر</span><span>ظهر</span><span>عصر</span><span>مغرب</span><span>عشاء</span></div>
+      <div id="grid"></div>
+    </div>
+    <div class="card" style="padding:14px 16px;display:flex;flex-direction:column;gap:10px">
+      <h2 class="h2">تقدم الأسبوع</h2>
+      <div style="display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600"><span style="width:40px">أنت</span><div style="flex:1;height:10px;background:var(--line);border-radius:5px;overflow:hidden"><div style="width:89%;height:10px;background:var(--primary);border-radius:5px"></div></div><span style="width:40px;color:var(--primary);font-weight:800">٨٩٪</span></div>
+      <div style="display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600"><span style="width:40px">محمد</span><div style="flex:1;height:10px;background:#F6E8DA;border-radius:5px;overflow:hidden"><div style="width:77%;height:10px;background:var(--orange-2);border-radius:5px"></div></div><span style="width:40px;color:var(--orange-text);font-weight:800">٧٧٪</span></div>
+    </div>
+  </div>
+  <nav class="nav" data-active="week"></nav>
+</div></div>
+
+<!-- ===================== 4. صاحبي ===================== -->
+<div class="screen-wrap"><span class="screen-label">٤ · صاحبي (الربط)</span>
+<div class="phone" id="pair">
+  <header style="position:relative;height:180px;background:var(--deep);overflow:hidden;flex:none">
+    <svg class="skyline" style="bottom:20px" preserveAspectRatio="xMidYMax meet" fill="var(--skyline)" aria-hidden="true"><use href="#skyline"/></svg>
+    <svg class="skyline" style="bottom:20px" preserveAspectRatio="xMidYMax meet" fill="var(--moon)" aria-hidden="true"><use href="#moon"/></svg>
+    <div style="position:absolute;left:0;right:0;top:56px;display:flex;justify-content:center">
+      <span style="width:72px;height:72px;border-radius:36px;background:var(--primary);border:4px solid var(--deep);color:#fff;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:800">د</span>
+      <span style="width:72px;height:72px;border-radius:36px;background:var(--gold);border:4px solid var(--deep);color:#5A2E06;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:800;margin-right:-18px">م</span>
+    </div>
+  </header>
+  <div style="position:relative;margin-top:-28px;background:var(--bg);border-radius:28px 28px 0 0;padding:20px 16px 96px;display:flex;flex-direction:column;gap:14px">
+    <div style="display:flex;flex-direction:column;align-items:center;text-align:center">
+      <h1 style="margin:0;font-size:24px;font-weight:800;display:flex;align-items:center;gap:8px;line-height:1.4">صلّي مع صاحبك <svg width="24" height="24" style="color:var(--primary)" aria-hidden="true"><use href="#i-users-fill"/></svg></h1>
+      <span style="font-size:14px" class="muted">كل واحد يشوف التاني صلّى إيه ويفكّره لو نسي</span>
+    </div>
+    <div class="card" style="padding:14px;display:flex;flex-direction:column;gap:8px">
+      <span style="font-size:15px;font-weight:800">الكود بتاعك</span>
+      <div style="display:flex;gap:8px;align-items:center">
+        <span style="flex:1;height:54px;border-radius:14px;background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800;letter-spacing:3px;direction:ltr;color:var(--deep)">QX7-482</span>
+        <button id="copyBtn" aria-label="انسخ الكود" style="width:54px;height:54px;border:none;border-radius:14px;background:var(--primary-dark);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer"><svg width="22" height="22" aria-hidden="true"><use href="#i-copy"/></svg></button>
+      </div>
+      <span style="font-size:12px" class="muted">ابعته لصاحبك عشان تربطوا حساباتكم · <a href="#" style="font-weight:700;text-decoration:none">ابعته واتساب</a></span>
+    </div>
+    <div class="card" style="padding:14px;display:flex;flex-direction:column;gap:10px">
+      <label for="code" style="font-size:15px;font-weight:800">صاحبك بعتلك كود؟</label>
+      <div style="position:relative">
+        <input id="code" placeholder="اكتب الكود هنا" style="width:100%;height:48px;border-radius:14px;border:1px solid var(--line-2);padding:0 14px 0 44px;font-size:16px;background:#fff;color:var(--ink)">
+        <svg width="20" height="20" style="position:absolute;left:14px;top:14px;color:var(--muted)" aria-hidden="true"><use href="#i-link"/></svg>
+      </div>
+      <button style="height:50px;border:none;border-radius:14px;background:var(--primary-dark);color:#fff;font-size:16px;font-weight:800;cursor:pointer;box-shadow:0 4px 12px rgba(12,80,56,.25)">اربط الحساب</button>
+    </div>
+    <div style="background:var(--cream);border:1px solid var(--cream-line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px">
+      <div style="display:flex;gap:10px;align-items:flex-start">
+        <span style="width:36px;height:36px;border-radius:18px;background:#fff;display:flex;align-items:center;justify-content:center;color:var(--orange-icon);flex:none"><svg width="20" height="20" aria-hidden="true"><use href="#i-bell"/></svg></span>
+        <div style="flex:1;display:flex;flex-direction:column"><span style="font-size:15px;font-weight:800;color:var(--orange-text)">تنبيهات صاحبك</span><span style="font-size:13px;color:#5A3B1E">عشان يوصلك تذكيره ومواعيد الصلاة</span></div>
+        <button id="allowBtn" style="height:40px;padding:0 14px;border:none;border-radius:12px;background:var(--orange-text);color:#fff;font-size:14px;font-weight:700;cursor:pointer;flex:none">فعّلها</button>
+      </div>
+      <span style="font-size:12px;color:#5A3B1E">على الآيفون: ضيف التطبيق للشاشة الرئيسية الأول (مشاركة ← إضافة للشاشة الرئيسية)</span>
+    </div>
+  </div>
+  <nav class="nav" data-active="pair"></nav>
+</div></div>
+
+</div>
+
+<script>
+const ar = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+const icon = (id, size, color) => `<svg width="${size}" height="${size}" style="color:${color||'currentColor'}" aria-hidden="true"><use href="#${id}"/></svg>`;
+
+/* ---------- Bottom nav (same on every screen) ---------- */
+const NAV = [
+  { key:'home',   label:'الرئيسية',   icon:'i-home',  iconOn:'i-home-fill' },
+  { key:'remind', label:'التذكير',    icon:'i-bell',  iconOn:'i-bell' },
+  { key:'week',   label:'الإحصائيات', icon:'i-chart', iconOn:'i-chart' },
+  { key:'pair',   label:'صاحبي',      icon:'i-users', iconOn:'i-users-fill' },
+];
+document.querySelectorAll('.nav').forEach(nav => {
+  const active = nav.dataset.active;
+  nav.innerHTML = NAV.map(n => `<a data-go="${n.key}" class="${n.key===active?'active':''}">${icon(n.key===active?n.iconOn:n.icon,22)}${n.label}</a>`).join('');
+});
+// In this reference file all screens are shown side by side; navigation just scrolls to the screen.
+document.addEventListener('click', e => {
+  const go = e.target.closest('[data-go]');
+  if (go) document.getElementById(go.dataset.go).scrollIntoView({ behavior:'smooth', inline:'center' });
+});
+
+/* ---------- Home ---------- */
+try {
+  const now = new Date();
+  const day = new Intl.DateTimeFormat('ar-EG', { weekday:'long' }).format(now);
+  const hijri = new Intl.DateTimeFormat('ar-EG-u-ca-islamic-umalqura', { day:'numeric', month:'long' }).format(now);
+  document.getElementById('dateLine').textContent = day + '، ' + hijri;
+} catch (e) {}
+
+const FARD = [['fajr','الفجر','٥:١٥ ص'],['dhuhr','الظهر','١١:٥٠ ص'],['asr','العصر','٢:٤٠ م'],['maghrib','المغرب','٥:٠٠ م'],['isha','العشاء','٦:٢٥ م']];
+const SUNAN = [['s_fajr','سنة الفجر','ركعتين قبل الفجر'],['duha','الضحى','ركعتين أو أكتر'],['s_dhuhr','سنة الظهر','٤ قبل و٢ بعد'],['s_maghrib','سنة المغرب','ركعتين بعد'],['s_isha','سنة العشاء','ركعتين بعد'],['witr','الوتر','ركعة أو أكتر']];
+const mine    = { fajr:true, dhuhr:true, asr:true, maghrib:false, isha:false, s_fajr:true, duha:false, s_dhuhr:true, s_maghrib:false, s_isha:false, witr:false };
+const partner = { fajr:true, dhuhr:false, asr:true, maghrib:false, isha:false, s_fajr:false, duha:true, s_dhuhr:false, s_maghrib:false, s_isha:false, witr:false };
+const passed  = { fajr:true, dhuhr:true, asr:true, maghrib:true, isha:false, s_fajr:true, duha:true, s_dhuhr:true, s_maghrib:true, s_isha:false, witr:false };
+let tab = 'fard', toastTimer;
+
+function renderHome() {
+  const list = tab === 'fard' ? FARD : SUNAN;
+  document.getElementById('rows').innerHTML = list.map(([k, name, sub]) => {
+    const canRemind = !partner[k] && passed[k];   // partner missed a prayer whose time already passed
+    return `<div class="row">
+      <div style="flex:1;min-width:0;display:flex;flex-direction:column">
+        <span style="font-size:17px;font-weight:700;line-height:1.4">${name}</span>
+        <span style="font-size:13px" class="muted">${sub}</span>
+      </div>
+      <button class="me-btn ${mine[k]?'done':''}" data-toggle="${k}" aria-label="${mine[k]?'إلغاء: صليت ':'صليت '}${name}">${mine[k]?icon('i-check',22,'#fff'):''}</button>
+      <div style="width:36px;height:44px;display:flex;align-items:center;justify-content:center">
+        ${partner[k] ? `<span class="him-done" role="img" aria-label="محمد صلّى">${icon('i-check',15,'#fff')}</span>` : `<span class="him-not" role="img" aria-label="محمد لسه"></span>`}
+      </div>
+      <div style="width:44px;display:flex;justify-content:center">
+        ${canRemind ? `<button class="bell-btn" data-remind="${name}" aria-label="فكّر محمد بـ${name}">${icon('i-bell',21,'var(--orange-icon)')}</button>`
+                    : `<span style="width:44px;height:44px;display:flex;align-items:center;justify-content:center">${icon('i-bell',20,'#B4C0BB')}</span>`}
+      </div>
+    </div>`;
+  }).join('');
+  const count = o => FARD.filter(([k]) => o[k]).length;
+  document.getElementById('myCount').textContent = ar(count(mine));
+  document.getElementById('hisCount').textContent = ar(count(partner));
+  document.querySelectorAll('#home .tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+}
+document.getElementById('home').addEventListener('click', e => {
+  const t = e.target.closest('[data-tab]');      if (t) { tab = t.dataset.tab; renderHome(); }
+  const g = e.target.closest('[data-toggle]');   if (g) { mine[g.dataset.toggle] = !mine[g.dataset.toggle]; renderHome(); }
+  const r = e.target.closest('[data-remind]');
+  if (r) {
+    const toast = document.getElementById('toast');
+    toast.querySelector('span').textContent = 'اتبعت لمحمد تذكير بـ' + r.dataset.remind;
+    toast.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.classList.remove('show'), 2600);
+  }
+});
+renderHome();
+
+/* ---------- Remind ---------- */
+const CHIPS = ['الكل','الفجر','الظهر','العصر','المغرب','العشاء'];
+const METHODS = ['ابعتله تذكير دلوقتي','قبل الصلاة بـ١٠ دقايق','أول ما وقت الصلاة يدخل','يتكرر لحد ما يعلّم إنه صلّى'];
+let chip = 3, method = 0, sent = false;
+function renderRemind() {
+  document.getElementById('chips').innerHTML = CHIPS.map((c,i) => `<button class="chip ${i===chip?'on':''}" data-chip="${i}" aria-pressed="${i===chip}">${c}</button>`).join('');
+  document.getElementById('methods').innerHTML = METHODS.map((m,i) => `<button class="method ${i===method?'on':''}" data-method="${i}" aria-pressed="${i===method}"><span class="dot"></span><span style="flex:1">${m}</span><span class="bell">${icon('i-bell',20,'var(--orange-icon)')}</span></button>`).join('');
+  document.querySelector('#sendBtn span').textContent = method === 0 ? (sent ? 'اتبعت لمحمد' : 'ابعت التذكير') : (sent ? 'اتحفظ' : 'احفظ الإعدادات');
+}
+document.getElementById('remind').addEventListener('click', e => {
+  const c = e.target.closest('[data-chip]');   if (c) { chip = +c.dataset.chip; sent = false; renderRemind(); }
+  const m = e.target.closest('[data-method]'); if (m) { method = +m.dataset.method; sent = false; renderRemind(); }
+  const s = e.target.closest('.switch');       if (s) s.setAttribute('aria-checked', s.getAttribute('aria-checked') !== 'true');
+  if (e.target.closest('#sendBtn')) { sent = true; renderRemind(); }
+});
+renderRemind();
+
+/* ---------- Week ---------- */
+const DAYS = ['السبت','الأحد','الاتنين','التلات','الأربع','الخميس','الجمعة'];
+const ME  = ['11111','11111','11011','11111','11111','11110','11100'];
+const HIM = ['11111','10111','11011','11111','01111','11111','10100'];
+document.getElementById('grid').innerHTML = DAYS.map((d,i) => `<div class="grid-row" style="${i===6?'background:#EEF5F1':''}">
+  <span style="font-size:14px;font-weight:700;text-align:right">${d}</span>
+  ${[0,1,2,3,4].map(j => {
+    const m = ME[i][j]==='1', h = HIM[i][j]==='1';
+    const cls = m&&h ? 'both' : m ? 'me' : h ? 'him' : 'none';
+    return `<span class="cell ${cls}">${m&&h ? icon('i-check',13,'#fff') : ''}</span>`;
+  }).join('')}
+</div>`).join('');
+
+/* ---------- Pair ---------- */
+document.getElementById('copyBtn').addEventListener('click', e => { e.currentTarget.innerHTML = icon('i-check',22,'#fff'); e.currentTarget.setAttribute('aria-label','اتنسخ'); });
+document.getElementById('allowBtn').addEventListener('click', e => { e.currentTarget.textContent = 'شغالة'; });
+</script>
+</body>
+</html>

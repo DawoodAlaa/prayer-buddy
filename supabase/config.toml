@@ -1,0 +1,9 @@
+# Only the bits this project needs; `supabase init` will merge the rest.
+[auth]
+enable_anonymous_sign_ins = true
+
+[functions.notification-action]
+verify_jwt = false   # called from the service worker; the reminder token is the capability
+
+[functions.dispatch]
+verify_jwt = false   # checks the service-role bearer itself
