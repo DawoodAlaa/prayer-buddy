@@ -218,6 +218,9 @@ export async function refreshPush() {
   });
 }
 
+/** Link that opens this account in another browser (WhatsApp → Chrome). */
+export const transferLink = () => impl?.transferLink?.() ?? Promise.resolve(location.href);
+
 /** Does my partner have notifications on any device? (null = unknown) */
 export const partnerHasPush = () => impl?.partnerHasPush?.(store) ?? Promise.resolve(null);
 

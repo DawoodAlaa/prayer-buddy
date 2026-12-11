@@ -11,6 +11,14 @@ let channel;
 const logId = r => `${r.user_id}|${r.date}|${r.key}`;
 
 export async function init(store, emit) {
+  // Arrived from "افتح في Chrome" (WhatsApp's browser → Chrome): continue as the same account.
+  const params = new URLSearchParams(location.search);
+  const transfer = params.get('transfer');
+  if (transfer) {
+    params.delete('transfer');
+    history.replaceState(null, '', location.pathname + (params.toString() ? `?${params}` : ''));
+    await sb.auth.refreshSession({ refresh_token: transfer }).catch(() => {});
+  }
   let { data: { session } } = await sb.auth.getSession();
   if (!session) {
     const { data, error } = await sb.auth.signInAnonymously();
@@ -204,6 +212,15 @@ export async function linkPartner(store, emit, code) {
 export async function remindNow(store, prayerKey) {
   const { data, error } = await sb.functions.invoke('send-reminder', { body: { prayer_key: prayerKey } });
   return error ? { ok: false, error } : { ok: true, sent: data?.sent ?? null, excused: !!data?.excused, throttled: !!data?.throttled };
+}
+
+/** A link that opens this same account in another browser on this phone (used once, then the token rotates). */
+export async function transferLink() {
+  const { data: { session } } = await sb.auth.getSession();
+  const u = new URL(location.href);
+  u.search = ''; u.hash = '';
+  if (session?.refresh_token) u.searchParams.set('transfer', session.refresh_token);
+  return u.toString();
 }
 
 export async function reportDevice(store, device) {

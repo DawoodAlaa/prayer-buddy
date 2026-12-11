@@ -1,6 +1,6 @@
 /* Getting notifications switched on — the only way reminders reach you when the app is closed. */
 import { icon, esc, sheet, toast, g } from '../util.js';
-import { store, pushStatus, enablePush } from '../store.js';
+import { store, pushStatus, enablePush, transferLink } from '../store.js';
 import { play } from '../sound.js';
 
 const SEEN = 'pb_notify_asked';
@@ -29,16 +29,14 @@ export function askNotifications({ force = false } = {}) {
 
   let html;
   if (st === 'in-app') {
-    const here = location.href.replace(/^https?:\/\//, '');
-    const chrome = `intent://${here}#Intent;scheme=https;package=com.android.chrome;end`;
     html = `${head('افتح التطبيق من المتصفح', 'إنت فاتحه من جوه واتساب أو تطبيق تاني، والإشعارات مابتشتغلش هنا')}
       <div class="card" style="padding:16px;display:flex;flex-direction:column;gap:14px">
         ${isAndroid
           ? `${step(1, 'دوس على الزرار تحت يفتحه في <b>Chrome</b>')}${step(2, 'فعّل الإشعارات من هناك')}${step(3, 'ومن قايمة ⋮ اختار <b>«إضافة إلى الشاشة الرئيسية»</b> عشان يبقى تطبيق')}`
           : `${step(1, 'دوس على ⋯ أو «فتح في المتصفح» واختار <b>Safari</b>')}${step(2, 'ضيفه للشاشة الرئيسية من زرار المشاركة')}${step(3, 'افتحه من الأيقونة وفعّل الإشعارات')}`}
       </div>
-      ${isAndroid ? `<a class="btn green" href="${chrome}" style="text-decoration:none">افتح في Chrome</a>` : ''}
-      <span style="font-size:12px;line-height:1.7" class="muted">ملحوظة: في المتصفح هتبدأ بحساب جديد، فسجّل اسمك واربط بالكود تاني.</span>
+      ${isAndroid ? `<button class="btn green" data-chrome>افتح في Chrome</button>` : ''}
+      <span style="font-size:12px;line-height:1.7" class="muted">${isAndroid ? 'حسابك هيتنقل معاك زي ما هو: اسمك وربطك وكل حاجة.' : 'ملحوظة: في المتصفح هتبدأ بحساب جديد، فسجّل اسمك واربط بالكود تاني.'}</span>
       <button class="btn ghost" data-close>تمام</button>`;
   } else if (st === 'ios-install') {
     html = `${head('ضيف التطبيق للشاشة الرئيسية', `على الآيفون الإشعارات مش بتشتغل من سفاري، لازم من أيقونة التطبيق`)}
@@ -70,6 +68,11 @@ export function askNotifications({ force = false } = {}) {
 
   return new Promise(resolve => {
     const { el } = sheet(`<div style="display:flex;flex-direction:column;gap:14px">${html}</div>`, (sh, close) => {
+      sh.querySelector('[data-chrome]')?.addEventListener('click', async () => {
+        const link = await transferLink();
+        // Android intent: open this exact URL (with the account) in Chrome
+        location.href = `intent://${link.replace(/^https?:\/\//, '')}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(link)};end`;
+      });
       sh.querySelector('[data-enable]')?.addEventListener('click', async e => {
         e.currentTarget.disabled = true;
         const r = await enablePush();
