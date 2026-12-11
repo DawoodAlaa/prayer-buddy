@@ -2,7 +2,8 @@ import { url } from '../base.js';
 import { openAdhanSettings, adhanSettings } from '../adhan.js';
 import { play, soundOn, setSound } from '../sound.js';
 import { icon, esc, initial, toast, skyline, moon, patch, g } from '../util.js';
-import { store, linkPartner, enablePush } from '../store.js';
+import { store, linkPartner, pushStatus, partnerHasPush } from '../store.js';
+import { askNotifications } from './notifyPrompt.js';
 import { nav } from './nav.js';
 
 const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -15,7 +16,9 @@ const adhanSummary = () => {
 
 export function pair(el) {
   let copied = false, codeVal = '', error = '', busy = false;
-  let pushState = 'Notification' in window && Notification.permission === 'granted' ? 'on' : 'off';
+  let pushState = pushStatus() === 'granted' ? 'on' : 'off';
+  let partnerPush = null;   // does my partner have notifications on?
+  partnerHasPush().then(v => { partnerPush = v; render(); });
 
   const render = () => {
     const me = store.me, p = store.partner;
@@ -58,9 +61,10 @@ export function pair(el) {
             <div style="display:flex;gap:10px;align-items:flex-start">
               <span style="width:36px;height:36px;border-radius:18px;background:#fff;display:flex;align-items:center;justify-content:center;color:var(--orange-icon);flex:none">${icon('i-bell', 20)}</span>
               <div style="flex:1;display:flex;flex-direction:column"><span style="font-size:15px;font-weight:800;color:var(--orange-text)">تنبيهات صاحبك</span><span style="font-size:13px;color:#5A3B1E">عشان يوصلك تذكيره ومواعيد الصلاة</span></div>
-              <button id="allowBtn" ${pushState === 'on' || iosBlocked ? 'disabled' : ''} style="height:40px;padding:0 14px;border:none;border-radius:12px;background:var(--orange-text);color:#fff;font-size:14px;font-weight:700;cursor:pointer;flex:none;${iosBlocked ? 'opacity:.55' : ''}">${pushState === 'on' ? 'شغالة' : 'فعّلها'}</button>
+              <button id="allowBtn" ${pushState === 'on' ? 'disabled' : ''} style="height:40px;padding:0 14px;border:none;border-radius:12px;background:var(--orange-text);color:#fff;font-size:14px;font-weight:700;cursor:pointer;flex:none">${pushState === 'on' ? 'شغالة' : iosBlocked ? 'إزاي؟' : 'فعّلها'}</button>
             </div>
             <span style="font-size:12px;color:#5A3B1E${iosBlocked ? ';font-weight:700' : ''}">على الآيفون: ضيف التطبيق للشاشة الرئيسية الأول (مشاركة ← إضافة للشاشة الرئيسية)</span>
+            ${p && partnerPush !== null ? `<span style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:${partnerPush ? 'var(--primary)' : '#B3261E'}">${icon(partnerPush ? 'i-check' : 'i-x', 14)}${esc(p.name)} ${partnerPush ? g('مفعّل الإشعارات', 'مفعّلة الإشعارات', store.partnerFemale) : `${g('مفعّلش', 'مفعّلتش', store.partnerFemale)} الإشعارات، فالتذكير مش هيوصل${g('له', 'لها', store.partnerFemale)}`}</span>` : ''}
           </div>
           <button class="card rise" data-adhan-settings style="--i:7;display:flex;align-items:center;gap:12px;padding:12px 14px;border:none;width:100%;text-align:right;font-family:inherit;color:var(--ink);cursor:pointer">
             <span style="width:36px;height:36px;border-radius:18px;background:var(--cream);color:var(--orange-icon);display:flex;align-items:center;justify-content:center;flex:none">${icon('i-bell', 20)}</span>
@@ -96,9 +100,8 @@ export function pair(el) {
       render();
     }
     if (e.target.closest('#allowBtn')) {
-      const res = await enablePush().catch(() => ({ ok: false }));
-      if (res.ok) pushState = 'on';
-      else toast(res.reason === 'unsupported' ? 'المتصفح ده مش بيدعم التنبيهات' : 'التنبيهات مقفولة من إعدادات المتصفح');
+      await askNotifications({ force: true });
+      pushState = pushStatus() === 'granted' ? 'on' : 'off';
       render();
     }
   };

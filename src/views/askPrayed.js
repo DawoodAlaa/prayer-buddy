@@ -14,7 +14,9 @@ export function missingToday(now = new Date()) {
 
 let open = false;
 
-export function askPrayed() {
+export function askPrayed(tries = 0) {
+  // wait for any other sheet (e.g. the notifications one) to close first
+  if (document.querySelector('.sheet') && tries < 120) { setTimeout(() => askPrayed(tries + 1), 1000); return; }
   const list = missingToday();
   if (!list.length || open) return;
   open = true;

@@ -202,8 +202,13 @@ export async function linkPartner(store, emit, code) {
 }
 
 export async function remindNow(store, prayerKey) {
-  const { error } = await sb.functions.invoke('send-reminder', { body: { prayer_key: prayerKey } });
-  return error ? { ok: false, error } : { ok: true };
+  const { data, error } = await sb.functions.invoke('send-reminder', { body: { prayer_key: prayerKey } });
+  return error ? { ok: false, error } : { ok: true, sent: data?.sent ?? null, excused: !!data?.excused, throttled: !!data?.throttled };
+}
+
+export async function partnerHasPush() {
+  const { data } = await sb.rpc('partner_has_push');
+  return data ?? null;
 }
 
 export async function saveRule(store, emit, rule) {
@@ -214,7 +219,9 @@ export async function saveRule(store, emit, rule) {
 }
 
 export async function savePushSubscription(store, sub) {
-  await sb.from('push_subscriptions').upsert({ user_id: store.me.id, endpoint: sub.endpoint, subscription: sub }, { onConflict: 'endpoint' });
+  // one RPC so a device that switched accounts moves to the new one (RLS would block a plain upsert)
+  const { error } = await sb.rpc('save_push_subscription', { p_endpoint: sub.endpoint, p_sub: sub });
+  if (error) throw error;
 }
 
 /* adhkar + wird */

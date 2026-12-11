@@ -2,7 +2,8 @@ import { openAdhanSettings, adhanSettings } from '../adhan.js';
 import { play } from '../sound.js';
 import { ar, icon, esc, initial, dateKey, fmtTime, fmtLeft, toast, skyline, moon, patch, g, days } from '../util.js';
 import { FARD, SUNAN, today } from '../prayers.js';
-import { store, toggle, remindNow } from '../store.js';
+import { store, toggle, remindNow, pushStatus } from '../store.js';
+import { askNotifications } from './notifyPrompt.js';
 import { nav, tabs } from './nav.js';
 import { SETS, loadCounts } from '../adhkar.js';
 import { currentSet } from './adhkar.js';
@@ -109,6 +110,11 @@ export function home(el) {
           <div style="flex:1;display:flex;flex-direction:column"><span style="font-size:14px;font-weight:800;color:var(--lilac)">فترة العذر · اليوم ${ar(periodDay)}</span><span style="font-size:12px;color:#5B4A73">الصلوات مش متحسوبة عليكي والسلسلة مش هتتقطع</span></div>
           <a data-go="/habits?tab=period" style="font-size:13px;font-weight:800;color:var(--lilac);text-decoration:none;cursor:pointer;padding:8px 4px">خلصت؟</a>
         </div>` : ''}
+        ${['default', 'denied', 'ios-install'].includes(pushStatus()) ? `<button class="rise" data-notify style="--i:3;flex:none;display:flex;align-items:center;gap:10px;background:var(--cream);border:1px solid var(--cream-line);border-radius:16px;padding:10px 14px;font-family:inherit;text-align:right;cursor:pointer;color:var(--ink)">
+          <span style="width:34px;height:34px;border-radius:17px;background:#fff;color:var(--orange-icon);display:flex;align-items:center;justify-content:center;flex:none">${icon('i-bell', 18)}</span>
+          <span style="flex:1;display:flex;flex-direction:column"><b style="font-size:14px;color:var(--orange-text)">الإشعارات مش شغالة</b><span style="font-size:12px;color:#5A3B1E">${pushStatus() === 'ios-install' ? 'ضيف التطبيق للشاشة الرئيسية عشان توصلك' : 'فعّلها عشان يوصلك تذكير صاحبك'}</span></span>
+          <span style="font-size:13px;font-weight:800;color:var(--orange-text)">فعّل</span>
+        </button>` : ''}
         ${adhkarCard(now, dk, pName)}
         <div style="display:flex;align-items:center;gap:10px;padding:0 14px;font-size:12px;flex:none" class="muted">
           <span style="flex:1">الصلاة</span><span style="width:44px;text-align:center">${g('أنا', 'أنا', 0)}</span><span style="width:36px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(pName)}</span><span style="width:44px"></span>
@@ -145,6 +151,7 @@ export function home(el) {
 
   el.onclick = async e => {
     if (e.target.closest('[data-adhan-settings]')) { openAdhanSettings(); return; }
+    if (e.target.closest('[data-notify]')) { askNotifications({ force: true }).then(render); return; }
     const t = e.target.closest('[data-tab]');
     if (t) { if (t.dataset.tab !== tab) play('tap'); tab = t.dataset.tab; render(); return; }
     const gBtn = e.target.closest('[data-toggle]');
@@ -174,7 +181,11 @@ export function home(el) {
       r.disabled = true;
       const res = await remindNow(k);
       r.disabled = false;
-      toast(res.ok ? `اتبعت ل${store.partner.name} تذكير بـ${name}` : 'ماوصلش التذكير، جرّب تاني');
+      const pn = store.partner.name;
+      toast(!res.ok ? 'ماوصلش التذكير، جرّب تاني'
+        : res.excused ? `${pn} ${g('معذور', 'معذورة', store.partnerFemale)} النهارده، مش هيتبعت تذكير`
+        : res.sent === 0 ? `التذكير اتسجّل، بس ${pn} لسه ${g('مفعّلش', 'مفعّلتش', store.partnerFemale)} الإشعارات فمش هيوصل. ${g('قوله', 'قوليها', store.partnerFemale)} ${g('يفعّلها', 'تفعّلها', store.partnerFemale)}`
+        : `اتبعت ل${pn} تذكير بـ${name}`, res.sent === 0 ? 5000 : 2600);
     }
   };
 

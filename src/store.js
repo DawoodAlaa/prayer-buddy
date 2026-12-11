@@ -168,18 +168,45 @@ export async function addWirdPages(n, date = dateKey()) {
   return { khatma };
 }
 
-/** Ask for notification permission and register this device for Web Push. */
+/** Where this device stands with notifications. */
+export function pushStatus() {
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  if (ios && !standalone) return 'ios-install';            // iPhone: only works from the Home Screen app
+  if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) return 'unsupported';
+  return Notification.permission;                          // 'granted' | 'denied' | 'default'
+}
+
+/** Subscribe this device and save it on the server (re-subscribes if the server key changed). */
+async function subscribeDevice() {
+  if (!VAPID || store.mode !== 'supabase') return true;
+  const reg = await navigator.serviceWorker.ready;
+  const key = b64ToU8(VAPID);
+  let sub = await reg.pushManager.getSubscription();
+  const same = sub?.options?.applicationServerKey && new Uint8Array(sub.options.applicationServerKey).every((b, i) => b === key[i]);
+  if (sub && !same) { await sub.unsubscribe().catch(() => {}); sub = null; }
+  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+  await impl.savePushSubscription?.(store, sub.toJSON());
+  return true;
+}
+
+/** Ask for permission (must run from a tap) and register this device for Web Push. */
 export async function enablePush() {
-  if (!('Notification' in window)) return { ok: false, reason: 'unsupported' };
+  const st = pushStatus();
+  if (st === 'ios-install' || st === 'unsupported') return { ok: false, reason: st };
   const perm = await Notification.requestPermission();
   if (perm !== 'granted') return { ok: false, reason: 'denied' };
-  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !VAPID) return { ok: true, local: true };
-  const reg = await navigator.serviceWorker.ready;
-  let sub = await reg.pushManager.getSubscription();
-  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToU8(VAPID) });
-  await impl.savePushSubscription?.(store, sub.toJSON());
-  return { ok: true };
+  try { await subscribeDevice(); return { ok: true }; } catch (e) { console.error(e); return { ok: false, reason: 'error' }; }
 }
+
+/** On every start: if notifications are already allowed, make sure the server has this device's current subscription. */
+export async function refreshPush() {
+  if (pushStatus() !== 'granted') return;
+  try { await subscribeDevice(); } catch (e) { console.error('push refresh', e); }
+}
+
+/** Does my partner have notifications on any device? (null = unknown) */
+export const partnerHasPush = () => impl?.partnerHasPush?.(store) ?? Promise.resolve(null);
 
 function b64ToU8(b64) {
   const pad = '='.repeat((4 - (b64.length % 4)) % 4);

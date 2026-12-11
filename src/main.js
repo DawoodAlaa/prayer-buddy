@@ -4,7 +4,8 @@ import { startAdhanWatcher, showPrayerAlert } from './adhan.js';
 import { startAskPrayed } from './views/askPrayed.js';
 import { startUpdates } from './update.js';
 import './styles.css';
-import { store, initStore, toggle, subscribeRelease } from './store.js';
+import { store, initStore, toggle, subscribeRelease, refreshPush } from './store.js';
+import { askNotifications } from './views/notifyPrompt.js';
 import { refreshLocation, NAMES } from './prayers.js';
 import { askOath } from './views/oath.js';
 import { toast, dateKey } from './util.js';
@@ -38,7 +39,7 @@ async function route(animate = false) {
     if (my !== seq) return;
   }
   app.innerHTML = '';
-  if (!store.me.name) { cleanup = welcome(app, () => route(true)); return; }
+  if (!store.me.name) { cleanup = welcome(app, () => { route(true); setTimeout(() => askNotifications(), 700); }); return; }
   const view = ROUTES[appPath()] || home;
   const c = view(app, go);
   if (my === seq) cleanup = c || null; else c?.();   // the view redirected elsewhere
@@ -87,7 +88,8 @@ async function start() {
 
   route();
   startAdhanWatcher();
-  startAskPrayed();   // "صليت؟" for today's unmarked prayers
+  refreshPush();                                   // keep this device's subscription current on the server
+  (store.me.name ? askNotifications() : Promise.resolve()).finally(() => startAskPrayed());   // notifications first, then "صليت؟"
 
   // Prayer times follow the user's location; refresh once and re-render if it moved.
   refreshLocation().then(changed => changed && route());

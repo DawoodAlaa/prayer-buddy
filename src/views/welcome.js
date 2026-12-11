@@ -1,5 +1,7 @@
 import { esc, skyline, moon, patch } from '../util.js';
-import { setProfile } from '../store.js';
+import { setProfile, pushStatus } from '../store.js';
+import { askNotifications } from './notifyPrompt.js';
+import { icon } from '../util.js';
 
 /** First run: name (shown to the partner: "داود بيفكّرك بصلاة العصر") and أخ/أخت (wording + period tracking). */
 export function welcome(el, done) {
@@ -15,6 +17,11 @@ export function welcome(el, done) {
         </div>
       </header>
       <form id="f" class="scroll" style="padding:24px 16px calc(24px + var(--safe-b));display:flex;flex-direction:column;gap:14px">
+        ${pushStatus() === 'ios-install' ? `<button type="button" data-install class="rise" style="--i:2;display:flex;align-items:center;gap:10px;background:var(--cream);border:1px solid var(--cream-line);border-radius:16px;padding:12px 14px;font-family:inherit;text-align:right;cursor:pointer;color:var(--ink)">
+          <span style="width:34px;height:34px;border-radius:17px;background:#fff;color:var(--orange-icon);display:flex;align-items:center;justify-content:center;flex:none">${icon('i-bell', 18)}</span>
+          <span style="flex:1;display:flex;flex-direction:column"><b style="font-size:14px;color:var(--orange-text)">على الآيفون: ضيف التطبيق للشاشة الرئيسية الأول</b><span style="font-size:12px;color:#5A3B1E">وسجّل من الأيقونة، عشان الإشعارات تشتغل وحسابك مايتغيرش</span></span>
+          <span style="font-size:13px;font-weight:800;color:var(--orange-text)">إزاي؟</span>
+        </button>` : ''}
         <div class="card rise" style="--i:2;padding:14px;display:flex;flex-direction:column;gap:10px">
           <label for="name" style="font-size:15px;font-weight:800">اسمك إيه؟</label>
           <input id="name" class="input" style="padding:0 14px" maxlength="24" autocomplete="given-name" placeholder="الاسم اللي صاحبك هيشوفه" value="${esc(name)}">
@@ -34,6 +41,7 @@ export function welcome(el, done) {
   };
   el.oninput = e => { if (e.target.id === 'name') name = e.target.value; };
   el.onclick = e => {
+    if (e.target.closest('[data-install]')) { askNotifications({ force: true }); return; }
     const gb = e.target.closest('[data-gender]');
     if (gb) { gender = gb.dataset.gender; error = ''; render(); }
   };
