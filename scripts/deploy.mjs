@@ -39,6 +39,7 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pb-pages-'));
 fs.cpSync('dist', tmp, { recursive: true });
 const g = cmd => run(cmd, { cwd: tmp });
 g('git init -q -b gh-pages');
+g('git config core.autocrlf false');
 g(`git -c user.name="${run('git config user.name', { capture: true })}" -c user.email="${run('git config user.email', { capture: true })}" add -A`);
 g(`git -c user.name="${run('git config user.name', { capture: true })}" -c user.email="${run('git config user.email', { capture: true })}" commit -q -m "نشر النسخة ${version}"`);
 g(`git push -q -f ${remote} gh-pages`);
