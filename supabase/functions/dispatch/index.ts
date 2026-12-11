@@ -28,7 +28,8 @@ function timesFor(lat: number, lng: number, ymd: string) {
 const localHour = (d: Date, tz: string) => +new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', hourCycle: 'h23' }).format(d);
 
 Deno.serve(async req => {
-  if (req.headers.get('Authorization') !== `Bearer ${Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')}`) return json({ error: 'forbidden' }, 403);
+  const secret = Deno.env.get('CRON_SECRET');
+  if (!secret || req.headers.get('x-cron-secret') !== secret) return json({ error: 'forbidden' }, 403);
   const sb = admin();
   const now = new Date();
   let sent = 0;

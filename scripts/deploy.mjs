@@ -7,6 +7,11 @@
 //   - always: apps check /version.json whenever they come back to the foreground (and every 5 minutes).
 import { execSync } from 'node:child_process';
 import fs from 'node:fs';
+// CLI auth: the access token saved in .env.secrets (never committed)
+if (!process.env.SUPABASE_ACCESS_TOKEN && fs.existsSync('.env.secrets')) {
+  const t = fs.readFileSync('.env.secrets', 'utf8').match(/^SUPABASE_ACCESS_TOKEN=(.+)$/m);
+  if (t) process.env.SUPABASE_ACCESS_TOKEN = t[1].trim();
+}
 import os from 'node:os';
 import path from 'node:path';
 

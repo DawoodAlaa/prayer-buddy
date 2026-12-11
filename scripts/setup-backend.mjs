@@ -4,6 +4,11 @@
 //   node scripts/setup-backend.mjs --functions → only redeploy the Edge Functions
 import { execSync } from 'node:child_process';
 import fs from 'node:fs';
+// CLI auth: the access token saved in .env.secrets (never committed)
+if (!process.env.SUPABASE_ACCESS_TOKEN && fs.existsSync('.env.secrets')) {
+  const t = fs.readFileSync('.env.secrets', 'utf8').match(/^SUPABASE_ACCESS_TOKEN=(.+)$/m);
+  if (t) process.env.SUPABASE_ACCESS_TOKEN = t[1].trim();
+}
 import * as webpush from 'web-push';
 
 const sh = (cmd, opts = {}) => execSync(cmd, { stdio: opts.capture ? 'pipe' : 'inherit', encoding: 'utf8', env: { ...process.env, SUPABASE_YES: '1' }, ...opts });
@@ -48,6 +53,7 @@ if (!secrets.VAPID_PRIVATE_KEY) {
   console.log('اتعملت مفاتيح جديدة');
 }
 secrets.VAPID_SUBJECT ||= readEnv('.env').SITE_URL || url;
+secrets.CRON_SECRET ||= [...crypto.getRandomValues(new Uint8Array(24))].map(b => b.toString(16).padStart(2, '0')).join('');
 writeEnv('.env.secrets', secrets);
 
 const env = readEnv('.env');
@@ -60,11 +66,11 @@ sh(`${sb} db push --linked`);
 
 step('أسرار الـ Functions');
 const subject = secrets.VAPID_SUBJECT.startsWith('http') || secrets.VAPID_SUBJECT.startsWith('mailto:') ? secrets.VAPID_SUBJECT : `mailto:${secrets.VAPID_SUBJECT}`;
-sh(`${sb} secrets set --project-ref ${ref} VAPID_PUBLIC_KEY=${secrets.VAPID_PUBLIC_KEY} VAPID_PRIVATE_KEY=${secrets.VAPID_PRIVATE_KEY} VAPID_SUBJECT=${subject}`);
+sh(`${sb} secrets set --project-ref ${ref} VAPID_PUBLIC_KEY=${secrets.VAPID_PUBLIC_KEY} VAPID_PRIVATE_KEY=${secrets.VAPID_PRIVATE_KEY} VAPID_SUBJECT=${subject} CRON_SECRET=${secrets.CRON_SECRET}`);
 
 step('Vault (للمؤقت اللي بيشغّل dispatch كل دقيقة)');
-const q = sql => sh(`${sb} db query --linked "${sql.replace(/"/g, '\\"')}"`, { capture: true });
-for (const [name, value] of [['project_url', url], ['service_role_key', service]]) {
+const q = sql => sh(`${sb} db query --linked --yes "${sql.replace(/"/g, '\\"')}"`, { capture: true });
+for (const [name, value] of [['project_url', url], ['service_role_key', service], ['cron_secret', secrets.CRON_SECRET]]) {
   q(`delete from vault.secrets where name = '${name}'; select vault.create_secret('${value}', '${name}');`);
 }
 console.log('تمام');
