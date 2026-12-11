@@ -11,6 +11,6 @@ fi
 args=""
 echo "$changed" | grep -q '^supabase/' && args="-- --backend"
 
-echo "▶ نشر تلقائي للـ commit $(git rev-parse --short HEAD) — التفاصيل في .deploy.log"
-nohup sh -c "git push -q origin main && npm run deploy $args" > .deploy.log 2>&1 &
+echo "▶ نشر تلقائي للـ commit $(git rev-parse --short HEAD) (ثواني وبيخلص)"
+git push -q origin main && npm run deploy $args 2>&1 | tee .deploy.log | grep -E "▶|✔|✘"
 exit 0
