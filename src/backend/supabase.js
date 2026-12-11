@@ -206,6 +206,10 @@ export async function remindNow(store, prayerKey) {
   return error ? { ok: false, error } : { ok: true, sent: data?.sent ?? null, excused: !!data?.excused, throttled: !!data?.throttled };
 }
 
+export async function reportDevice(store, device) {
+  await sb.from('profiles').update({ device }).eq('id', store.me.id);
+}
+
 export async function partnerHasPush() {
   const { data } = await sb.rpc('partner_has_push');
   return data ?? null;

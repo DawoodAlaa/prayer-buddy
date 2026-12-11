@@ -168,10 +168,13 @@ export async function addWirdPages(n, date = dateKey()) {
   return { khatma };
 }
 
+export const inAppBrowser = () => /FBAN|FBAV|Instagram|WhatsApp|Telegram|Line\/|Snapchat|TikTok|MicroMessenger|; wv\)/i.test(navigator.userAgent);
+
 /** Where this device stands with notifications. */
 export function pushStatus() {
   const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  if (inAppBrowser()) return 'in-app';                    // WhatsApp/Facebook/… browser: no push at all
   if (ios && !standalone) return 'ios-install';            // iPhone: only works from the Home Screen app
   if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) return 'unsupported';
   return Notification.permission;                          // 'granted' | 'denied' | 'default'
@@ -196,13 +199,23 @@ export async function enablePush() {
   if (st === 'ios-install' || st === 'unsupported') return { ok: false, reason: st };
   const perm = await Notification.requestPermission();
   if (perm !== 'granted') return { ok: false, reason: 'denied' };
-  try { await subscribeDevice(); return { ok: true }; } catch (e) { console.error(e); return { ok: false, reason: 'error' }; }
+  try { await subscribeDevice(); refreshPush(); return { ok: true }; }
+  catch (e) { console.error(e); refreshPush(); return { ok: false, reason: 'error' }; }
 }
 
 /** On every start: if notifications are already allowed, make sure the server has this device's current subscription. */
 export async function refreshPush() {
-  if (pushStatus() !== 'granted') return;
-  try { await subscribeDevice(); } catch (e) { console.error('push refresh', e); }
+  let subscribed = false, error = null;
+  if (pushStatus() === 'granted') {
+    try { subscribed = await subscribeDevice(); } catch (e) { error = String(e?.message || e).slice(0, 160); console.error('push refresh', e); }
+  }
+  // tell the server how this device looks (version, browser, notification state) — for troubleshooting
+  impl?.reportDevice?.(store, {
+    v: typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'dev',
+    ua: navigator.userAgent.slice(0, 200),
+    standalone: matchMedia('(display-mode: standalone)').matches || navigator.standalone === true,
+    push: pushStatus(), subscribed, error, at: new Date().toISOString(),
+  });
 }
 
 /** Does my partner have notifications on any device? (null = unknown) */

@@ -28,7 +28,19 @@ export function askNotifications({ force = false } = {}) {
     </div>`;
 
   let html;
-  if (st === 'ios-install') {
+  if (st === 'in-app') {
+    const here = location.href.replace(/^https?:\/\//, '');
+    const chrome = `intent://${here}#Intent;scheme=https;package=com.android.chrome;end`;
+    html = `${head('افتح التطبيق من المتصفح', 'إنت فاتحه من جوه واتساب أو تطبيق تاني، والإشعارات مابتشتغلش هنا')}
+      <div class="card" style="padding:16px;display:flex;flex-direction:column;gap:14px">
+        ${isAndroid
+          ? `${step(1, 'دوس على الزرار تحت يفتحه في <b>Chrome</b>')}${step(2, 'فعّل الإشعارات من هناك')}${step(3, 'ومن قايمة ⋮ اختار <b>«إضافة إلى الشاشة الرئيسية»</b> عشان يبقى تطبيق')}`
+          : `${step(1, 'دوس على ⋯ أو «فتح في المتصفح» واختار <b>Safari</b>')}${step(2, 'ضيفه للشاشة الرئيسية من زرار المشاركة')}${step(3, 'افتحه من الأيقونة وفعّل الإشعارات')}`}
+      </div>
+      ${isAndroid ? `<a class="btn green" href="${chrome}" style="text-decoration:none">افتح في Chrome</a>` : ''}
+      <span style="font-size:12px;line-height:1.7" class="muted">ملحوظة: في المتصفح هتبدأ بحساب جديد، فسجّل اسمك واربط بالكود تاني.</span>
+      <button class="btn ghost" data-close>تمام</button>`;
+  } else if (st === 'ios-install') {
     html = `${head('ضيف التطبيق للشاشة الرئيسية', `على الآيفون الإشعارات مش بتشتغل من سفاري، لازم من أيقونة التطبيق`)}
       <div class="card" style="padding:16px;display:flex;flex-direction:column;gap:14px">
         ${step(1, `دوس على زرار المشاركة ${shareIcon} تحت في سفاري`)}

@@ -39,7 +39,11 @@ export function newVersion(v) {
   if (!busy()) { apply(); return; }
   showBanner();
   // apply as soon as the user is done (sheet closed / field left) or leaves the app
-  const wait = setInterval(() => { if (!busy()) { clearInterval(wait); apply(); } }, 1500);
+  const t0 = Date.now();
+  const wait = setInterval(() => {
+    const typing = ['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName);
+    if (!busy() || (Date.now() - t0 > 90e3 && !typing)) { clearInterval(wait); apply(); }
+  }, 1500);
 }
 
 async function checkFile() {

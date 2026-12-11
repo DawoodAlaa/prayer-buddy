@@ -110,9 +110,9 @@ export function home(el) {
           <div style="flex:1;display:flex;flex-direction:column"><span style="font-size:14px;font-weight:800;color:var(--lilac)">فترة العذر · اليوم ${ar(periodDay)}</span><span style="font-size:12px;color:#5B4A73">الصلوات مش متحسوبة عليكي والسلسلة مش هتتقطع</span></div>
           <a data-go="/habits?tab=period" style="font-size:13px;font-weight:800;color:var(--lilac);text-decoration:none;cursor:pointer;padding:8px 4px">خلصت؟</a>
         </div>` : ''}
-        ${['default', 'denied', 'ios-install'].includes(pushStatus()) ? `<button class="rise" data-notify style="--i:3;flex:none;display:flex;align-items:center;gap:10px;background:var(--cream);border:1px solid var(--cream-line);border-radius:16px;padding:10px 14px;font-family:inherit;text-align:right;cursor:pointer;color:var(--ink)">
+        ${['default', 'denied', 'ios-install', 'in-app'].includes(pushStatus()) ? `<button class="rise" data-notify style="--i:3;flex:none;display:flex;align-items:center;gap:10px;background:var(--cream);border:1px solid var(--cream-line);border-radius:16px;padding:10px 14px;font-family:inherit;text-align:right;cursor:pointer;color:var(--ink)">
           <span style="width:34px;height:34px;border-radius:17px;background:#fff;color:var(--orange-icon);display:flex;align-items:center;justify-content:center;flex:none">${icon('i-bell', 18)}</span>
-          <span style="flex:1;display:flex;flex-direction:column"><b style="font-size:14px;color:var(--orange-text)">الإشعارات مش شغالة</b><span style="font-size:12px;color:#5A3B1E">${pushStatus() === 'ios-install' ? 'ضيف التطبيق للشاشة الرئيسية عشان توصلك' : 'فعّلها عشان يوصلك تذكير صاحبك'}</span></span>
+          <span style="flex:1;display:flex;flex-direction:column"><b style="font-size:14px;color:var(--orange-text)">الإشعارات مش شغالة</b><span style="font-size:12px;color:#5A3B1E">${pushStatus() === 'ios-install' ? 'ضيف التطبيق للشاشة الرئيسية عشان توصلك' : pushStatus() === 'in-app' ? 'افتح التطبيق من Chrome مش من واتساب' : 'فعّلها عشان يوصلك تذكير صاحبك'}</span></span>
           <span style="font-size:13px;font-weight:800;color:var(--orange-text)">فعّل</span>
         </button>` : ''}
         ${adhkarCard(now, dk, pName)}
