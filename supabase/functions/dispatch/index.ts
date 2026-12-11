@@ -36,7 +36,8 @@ Deno.serve(async req => {
   // Diagnostics: { "test_user": "<uuid prefix>" } → send a test push and return what the push services answered.
   const body = await req.json().catch(() => ({}));
   if (body?.test_user) {
-    const { data: u } = await sb.from('profiles').select('id').like('id', `${body.test_user}%`).limit(1).maybeSingle();
+    const { data: all } = await sb.from('profiles').select('id');
+    const u = (all ?? []).find(p => p.id.startsWith(body.test_user));
     if (!u) return json({ error: 'no_user' }, 404);
     const n = await pushTo(sb, u.id, { title: 'تجربة من السيرفر', body: 'لو وصلك ده يبقى الإشعارات شغالة', data: {} });
     return json({ sent: n, results: lastResults });
