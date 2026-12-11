@@ -26,6 +26,9 @@ npm run dev
 ## الرابط
 التطبيق منشور على GitHub Pages: https://dawoodalaa.github.io/prayer-buddy/
 
+## النشر التلقائي
+أي commit على `main` بيغيّر في التطبيق (`src/`، `public/`، `index.html`، `supabase/`…) بيترفع على GitHub وينتشر لوحده فوراً، عن طريق الهوك `.githooks/post-commit` (مفعّل بـ `git config core.hooksPath .githooks`). لو الـ commit فيه تغيير في `supabase/` بيرفع الداتابيز والـ functions كمان. السجل في `.deploy.log`. ولو عايز تعدّي commit من غير نشر: `SKIP_DEPLOY=1 git commit ...`
+
 ## نشر تحديث (بيوصل في نفس اللحظة)
 ```powershell
 npm run deploy

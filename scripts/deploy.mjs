@@ -32,8 +32,13 @@ const site = `https://${owner.toLowerCase()}.github.io${base}`;
 
 if (process.argv.includes('--backend')) {
   step('الداتابيز والـ Functions');
-  run('npx --yes supabase@latest db push --linked', { env: { SUPABASE_YES: '1' } });
-  run('node scripts/setup-backend.mjs --functions');
+  try {
+    run('npx --yes supabase@latest db push --linked', { env: { SUPABASE_YES: '1' } });
+    run('node scripts/setup-backend.mjs --functions', { env: { SUPABASE_YES: '1' } });
+  } catch {
+    // e.g. the CLI token expired — still ship the app, and say what's missing
+    console.log('✘ تحديث Supabase ماتمّش (غالباً التوكن خلص). الموقع هيتنشر عادي، والداتابيز/الـ functions محتاجين توكن جديد.');
+  }
 }
 
 step(`بناء النسخة ${version}`);
