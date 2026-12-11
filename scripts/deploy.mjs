@@ -52,7 +52,10 @@ g('git init -q -b gh-pages');
 g('git config core.autocrlf false');
 g(`git -c user.name="${run('git config user.name', { capture: true })}" -c user.email="${run('git config user.email', { capture: true })}" add -A`);
 g(`git -c user.name="${run('git config user.name', { capture: true })}" -c user.email="${run('git config user.email', { capture: true })}" commit -q -m "نشر النسخة ${version}"`);
-g(`git push -q -f ${remote} gh-pages`);
+for (let i = 1; ; i++) {                 // the network can blip: retry a few times
+  try { g(`git push -q -f ${remote} gh-pages`); break; }
+  catch (e) { if (i >= 4) throw e; console.log(`الرفع ماتمّش، محاولة ${i + 1}…`); execSync(process.platform === 'win32' ? 'timeout /t 5 >nul' : 'sleep 5', { shell: true }); }
+}
 fs.rmSync(tmp, { recursive: true, force: true });
 
 step('مستني GitHub Pages ينشر النسخة الجديدة…');
