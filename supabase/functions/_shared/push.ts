@@ -39,17 +39,24 @@ export const localDate = (d: Date, tz: string) =>
 export const ACTION_URL = () => `${Deno.env.get('SUPABASE_URL')}/functions/v1/notification-action`;
 
 /** Send to every device of `userId`; drops subscriptions the push service says are gone. */
+export const lastResults: { host: string; status: number | string; body?: string }[] = [];
+
 export async function pushTo(sb: SupabaseClient, userId: string, payload: unknown) {
   const { data: subs } = await sb.from('push_subscriptions').select('id, subscription').eq('user_id', userId);
   let sent = 0;
+  lastResults.length = 0;
   for (const s of subs ?? []) {
+    const sub = typeof s.subscription === 'string' ? JSON.parse(s.subscription) : s.subscription;
+    const host = new URL(sub.endpoint).host;
     try {
-      await webpush.sendNotification(s.subscription, JSON.stringify(payload), { TTL: 3600, urgency: 'high' });
+      const r = await webpush.sendNotification(sub, JSON.stringify(payload), { TTL: 3600, urgency: 'high' });
+      lastResults.push({ host, status: r.statusCode });
       sent++;
     } catch (e) {
-      const code = (e as { statusCode?: number }).statusCode;
-      if (code === 404 || code === 410) await sb.from('push_subscriptions').delete().eq('id', s.id);
-      else console.error('push failed', code, (e as Error).message);
+      const err = e as { statusCode?: number; body?: string; message?: string };
+      lastResults.push({ host, status: err.statusCode ?? 'error', body: (err.body || err.message || '').slice(0, 300) });
+      if (err.statusCode === 404 || err.statusCode === 410) await sb.from('push_subscriptions').delete().eq('id', s.id);
+      console.error('push failed', host, err.statusCode, err.body || err.message);
     }
   }
   return sent;

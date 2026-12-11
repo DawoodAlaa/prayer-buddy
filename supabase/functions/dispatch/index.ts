@@ -8,7 +8,7 @@
 // Prayer reminders are skipped on excused (period) days.
 // Prayer times are computed per recipient from their saved location with adhan (Egyptian General Authority of Survey).
 import { Coordinates, CalculationMethod, PrayerTimes, Madhab } from 'npm:adhan@4';
-import { admin, pushTo, sendReminder, localDate, pick, MOTIVATION, json } from '../_shared/push.ts';
+import { admin, pushTo, sendReminder, localDate, pick, MOTIVATION, json, lastResults } from '../_shared/push.ts';
 
 const FARD = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'] as const;
 const MIN = 60_000;
@@ -32,6 +32,15 @@ Deno.serve(async req => {
   if (!secret || req.headers.get('x-cron-secret') !== secret) return json({ error: 'forbidden' }, 403);
   const sb = admin();
   const now = new Date();
+
+  // Diagnostics: { "test_user": "<uuid prefix>" } → send a test push and return what the push services answered.
+  const body = await req.json().catch(() => ({}));
+  if (body?.test_user) {
+    const { data: u } = await sb.from('profiles').select('id').like('id', `${body.test_user}%`).limit(1).maybeSingle();
+    if (!u) return json({ error: 'no_user' }, 404);
+    const n = await pushTo(sb, u.id, { title: 'تجربة من السيرفر', body: 'لو وصلك ده يبقى الإشعارات شغالة', data: {} });
+    return json({ sent: n, results: lastResults });
+  }
   let sent = 0;
 
   // 1. Snoozes
