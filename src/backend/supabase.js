@@ -288,3 +288,14 @@ export async function deletePeriod(store, emit, id) {
 export function subscribeRelease(cb) {
   sb.channel('app-updates').on('broadcast', { event: 'release' }, ({ payload }) => cb(payload?.version)).subscribe();
 }
+
+export async function updateSadaqa(store, emit, id, patch) {
+  store.sadaqat = store.sadaqat.map(s => (s.id === id ? { ...s, ...patch } : s));
+  const { error } = await sb.from('sadaqat').update(patch).eq('id', id);
+  return ok(error, emit);
+}
+export async function updateHabit(store, emit, id, patch) {
+  store.habits = store.habits.map(h => (h.id === id ? { ...h, ...patch } : h));
+  const { error } = await sb.from('habits').update(patch).eq('id', id);
+  return ok(error, emit);
+}

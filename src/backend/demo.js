@@ -186,3 +186,12 @@ export async function savePeriod(store, emit, p) {
   return done(store, emit);
 }
 export async function deletePeriod(store, emit, id) { store.periods = store.periods.filter(p => p.id !== id); return done(store, emit); }
+
+export async function updateSadaqa(store, emit, id, patch) {
+  store.sadaqat = store.sadaqat.map(s => (s.id === id ? { ...s, ...patch } : s));
+  return done(store, emit);
+}
+export async function updateHabit(store, emit, id, patch) {
+  store.habits = store.habits.map(h => (h.id === id ? { ...h, ...patch } : h));
+  return done(store, emit);
+}

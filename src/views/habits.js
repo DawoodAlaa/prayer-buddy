@@ -3,7 +3,7 @@ import { play } from '../sound.js';
 import { ar, icon, esc, initial, dateKey, addDays, patch, countUp, sheet, toast, g, days } from '../util.js';
 import {
   store, MILESTONES, addHabit, relapseHabit, deleteHabit, startPeriod, endPeriod, setProfile,
-  addSadaqa, toggleSadaqa, deleteSadaqa,
+  addSadaqa, toggleSadaqa, deleteSadaqa, updateSadaqa, updateHabit,
 } from '../store.js';
 import { nav, tabs } from './nav.js';
 import { openPeriodCalendar } from './periodCalendar.js';
@@ -69,7 +69,7 @@ function quitTab() {
       ${own ? `<div style="display:flex;gap:8px;align-items:center">
         <button class="btn ghost" data-relapse="${h.id}" style="flex:1;height:44px;font-size:14px">${icon('i-refresh', 18)}رجعت تاني</button>
         <span class="pill" style="background:var(--bg);color:var(--muted);height:44px;border-radius:14px">${h.shared && p ? `${esc(pName)} ${g('شايفه', 'شايفاه', pF)}` : 'خاص بيك'}</span>
-        <button class="icon-btn" data-del-habit="${h.id}" aria-label="امسح ${esc(h.name)}" style="background:var(--bg);color:var(--muted)">${icon('i-trash', 18)}</button>
+        <button class="icon-btn" data-edit-habit="${h.id}" aria-label="عدّل ${esc(h.name)}" style="background:var(--bg);color:var(--muted)">${icon('i-pen', 18)}</button>
       </div>` : ''}
     </div>`;
   };
@@ -124,7 +124,7 @@ function sadaqaTab() {
           <span style="font-size:13px;font-weight:600;color:${done ? 'var(--primary)' : 'var(--muted)'}">${done ? `اتصدقت ${FREQ_NOW[s.frequency]}، تقبّل الله` : `لسه ${FREQ_NOW[s.frequency]}`}</span>
           <span style="font-size:12px;display:flex;align-items:center;gap:4px" class="muted">${streak ? `${icon('i-flame', 13, 'var(--orange-2)')}${plural(streak, UNIT[s.frequency])} ورا بعض · ` : ''}${total ? `${ar(total)} مرة لحد دلوقتي` : 'لسه مبدأتش'}</span>
         </div>
-        <button class="icon-btn" data-del-sadaqa="${s.id}" aria-label="امسح ${esc(s.title)}" style="background:var(--bg);color:var(--muted);flex:none">${icon('i-trash', 18)}</button>
+        <button class="icon-btn" data-edit-sadaqa="${s.id}" aria-label="عدّل ${esc(s.title)}" style="background:var(--bg);color:var(--muted);flex:none">${icon('i-pen', 18)}</button>
       </div>`;
     }).join('')}
     <button class="btn ghost rise" data-add="sadaqa" style="--i:${i++};border:2px dashed var(--line-2);background:transparent;color:var(--primary-dark)">${icon('i-plus', 18)}ضيف صدقة ثابتة</button>`;
@@ -214,6 +214,10 @@ export function habits(el) {
     const add = e.target.closest('[data-add]');
     if (add) return add.dataset.add === 'habit' ? habitSheet() : sadaqaSheet();
 
+    const eh = e.target.closest('[data-edit-habit]');
+    if (eh) return habitSheet(store.habits.find(x => x.id === eh.dataset.editHabit));
+    const es = e.target.closest('[data-edit-sadaqa]');
+    if (es) return sadaqaSheet(store.sadaqat.find(x => x.id === es.dataset.editSadaqa));
     const rel = e.target.closest('[data-relapse]');
     if (rel) {
       const h = store.habits.find(x => x.id === rel.dataset.relapse);
@@ -273,63 +277,81 @@ function confirmSheet({ title, text, ok, cls, run }) {
   (el, close) => el.querySelector('[data-ok]').onclick = async () => { close(); try { await run(); } catch { toast('حصلت مشكلة، جرّب تاني'); } });
 }
 
-function habitSheet() {
+function habitSheet(h = null) {
   const p = store.partner, pName = p?.name, pF = store.partnerFemale;
   const SUGGEST = ['السجاير', 'السوشيال ميديا', 'السهر', 'الشتيمة', 'الأغاني'];
-  let shared = true;
+  let shared = h ? !!h.shared : true;
   sheet(`
-    <h2 style="margin:0;font-size:20px;font-weight:800">${g('عايز', 'عايزة', store.female)} ${g('تبطّل', 'تبطّلي', store.female)} إيه؟</h2>
-    <label class="field"><span>العادة</span><input class="input" name="name" maxlength="40" placeholder="اكتبها هنا" style="padding:0 14px" autocomplete="off"></label>
-    <div class="chips">${SUGGEST.map(s => `<button class="chip" data-suggest="${s}">${s}</button>`).join('')}</div>
-    <label class="field"><span>${g('بقالك', 'بقالك', 0)} كام يوم ${g('مبطّلها', 'مبطّلاها', store.female)}؟</span><input class="input" name="days" type="number" inputmode="numeric" min="0" max="3650" value="0" style="padding:0 14px;direction:ltr;text-align:right"></label>
+    <h2 style="margin:0;font-size:20px;font-weight:800">${h ? 'عدّل العداد' : `${g('عايز', 'عايزة', store.female)} ${g('تبطّل', 'تبطّلي', store.female)} إيه؟`}</h2>
+    <label class="field"><span>العادة</span><input class="input" name="name" maxlength="40" placeholder="اكتبها هنا" style="padding:0 14px" autocomplete="off" value="${esc(h?.name || '')}"></label>
+    ${h ? '' : `<div class="chips">${SUGGEST.map(x => `<button class="chip" data-suggest="${x}">${x}</button>`).join('')}</div>`}
+    <label class="field"><span>بقالك كام يوم ${g('مبطّلها', 'مبطّلاها', store.female)}؟</span><input class="input" name="days" type="number" inputmode="numeric" min="0" max="3650" value="${h ? store.habitDays(h) : 0}" style="padding:0 14px;direction:ltr;text-align:right"></label>
     ${p ? `<div style="display:flex;align-items:center;gap:12px;background:#fff;border-radius:14px;padding:12px 14px">
       <div style="flex:1;display:flex;flex-direction:column"><span style="font-size:15px;font-weight:700">${esc(pName)} ${g('يشوف', 'تشوف', pF)} العداد</span><span style="font-size:12px" class="muted">لو ${g('هو', 'هي', pF)} كمان ${g('مبطّلها', 'مبطّلاها', pF)} هيظهر عداد «سوا»</span></div>
-      <button class="switch" role="switch" data-sw aria-checked="true" aria-label="مشاركة العداد"><span></span></button></div>` : ''}
+      <button class="switch" role="switch" data-sw aria-checked="${shared}" aria-label="مشاركة العداد"><span></span></button></div>` : ''}
     <span class="err" data-err></span>
-    <button class="btn-primary" data-save>ابدأ العداد</button>`,
+    <button class="btn-primary" data-save>${h ? 'احفظ التعديل' : 'ابدأ العداد'}</button>
+    ${h ? `<button class="btn danger" data-delete>${icon('i-trash', 18)}امسح العداد</button>` : ''}`,
   (el, close) => {
     const name = el.querySelector('[name=name]');
     el.addEventListener('click', async e => {
-      const s = e.target.closest('[data-suggest]');
-      if (s) { name.value = s.dataset.suggest; el.querySelectorAll('[data-suggest]').forEach(b => b.classList.toggle('on', b === s)); }
+      const sg = e.target.closest('[data-suggest]');
+      if (sg) { name.value = sg.dataset.suggest; el.querySelectorAll('[data-suggest]').forEach(b => b.classList.toggle('on', b === sg)); }
       const sw = e.target.closest('[data-sw]');
       if (sw) { shared = !shared; sw.setAttribute('aria-checked', shared); }
+      if (e.target.closest('[data-delete]')) {
+        close();
+        confirmSheet({ title: 'تمسح العداد؟', text: 'هيتمسح العداد ده خالص.', ok: 'امسح', cls: 'danger', run: () => deleteHabit(h.id) });
+        return;
+      }
       if (e.target.closest('[data-save]')) {
         const n = name.value.trim();
         if (!n) { el.querySelector('[data-err]').textContent = 'اكتب العادة الأول'; name.focus(); return; }
         const daysAgo = Math.max(0, Math.min(3650, parseInt(el.querySelector('[name=days]').value, 10) || 0));
         close();
-        try { await addHabit({ name: n, daysAgo, shared: !!p && shared }); play('chime'); toast('العداد بدأ، ربنا يثبّتك'); } catch { toast('حصلت مشكلة، جرّب تاني'); }
+        try {
+          if (h) { await updateHabit(h.id, { name: n, daysAgo, shared: !!p && shared }); play('chime'); toast('اتعدّل'); }
+          else { await addHabit({ name: n, daysAgo, shared: !!p && shared }); play('chime'); toast('العداد بدأ، ربنا يثبّتك'); }
+        } catch { toast('حصلت مشكلة، جرّب تاني'); }
       }
     });
   });
 }
 
-function sadaqaSheet() {
-  let freq = 'weekly', remind = true;
+function sadaqaSheet(s0 = null) {
+  let freq = s0?.frequency || 'weekly', remind = s0 ? s0.remind !== false : true;
   const chips = () => FREQ.map(([k, l]) => `<button class="chip ${k === freq ? 'on' : ''}" data-freq="${k}" aria-pressed="${k === freq}" style="flex:1">${l}</button>`).join('');
   sheet(`
-    <h2 style="margin:0;font-size:20px;font-weight:800">صدقة ثابتة</h2>
-    <label class="field"><span>اسمها</span><input class="input" name="title" maxlength="40" placeholder="مثلاً: صدقة الجمعة" style="padding:0 14px" autocomplete="off"></label>
-    <label class="field"><span>المبلغ (اختياري)</span><input class="input" name="amount" type="number" inputmode="decimal" min="0" placeholder="بالجنيه" style="padding:0 14px;direction:ltr;text-align:right"></label>
+    <h2 style="margin:0;font-size:20px;font-weight:800">${s0 ? 'عدّل الصدقة' : 'صدقة ثابتة'}</h2>
+    <label class="field"><span>اسمها</span><input class="input" name="title" maxlength="40" placeholder="مثلاً: صدقة الجمعة" style="padding:0 14px" autocomplete="off" value="${esc(s0?.title || '')}"></label>
+    <label class="field"><span>المبلغ (اختياري)</span><input class="input" name="amount" type="number" inputmode="decimal" min="0" placeholder="بالجنيه" value="${s0?.amount ?? ''}" style="padding:0 14px;direction:ltr;text-align:right"></label>
     <div class="field"><span>كل قد إيه؟</span><div class="chips" data-freqs>${chips()}</div></div>
     <div style="display:flex;align-items:center;gap:12px;background:#fff;border-radius:14px;padding:12px 14px">
       <div style="flex:1;display:flex;flex-direction:column"><span style="font-size:15px;font-weight:700">فكّرني لو نسيت</span><span style="font-size:12px" class="muted">تنبيه لو الفترة قربت تخلص ولسه</span></div>
-      <button class="switch" role="switch" data-sw aria-checked="true" aria-label="فكّرني"><span></span></button></div>
+      <button class="switch" role="switch" data-sw aria-checked="${remind}" aria-label="فكّرني"><span></span></button></div>
     <span class="err" data-err></span>
-    <button class="btn-primary" data-save>احفظ</button>`,
+    <button class="btn-primary" data-save>${s0 ? 'احفظ التعديل' : 'احفظ'}</button>
+    ${s0 ? `<button class="btn danger" data-delete>${icon('i-trash', 18)}امسح الصدقة</button>` : ''}`,
   (el, close) => {
     el.addEventListener('click', async e => {
       const f = e.target.closest('[data-freq]');
       if (f) { freq = f.dataset.freq; el.querySelectorAll('[data-freq]').forEach(b => { b.classList.toggle('on', b === f); b.setAttribute('aria-pressed', b === f); }); }
       const sw = e.target.closest('[data-sw]');
       if (sw) { remind = !remind; sw.setAttribute('aria-checked', remind); }
+      if (e.target.closest('[data-delete]')) {
+        close();
+        confirmSheet({ title: 'تمسح الصدقة دي؟', text: 'هيتمسح سجلها كمان.', ok: 'امسح', cls: 'danger', run: () => deleteSadaqa(s0.id) });
+        return;
+      }
       if (e.target.closest('[data-save]')) {
         const title = el.querySelector('[name=title]').value.trim();
         if (!title) { el.querySelector('[data-err]').textContent = 'اكتب اسم الصدقة'; return; }
         const amount = parseFloat(el.querySelector('[name=amount]').value) || null;
         close();
-        try { await addSadaqa({ title, amount, frequency: freq, remind }); toast('اتضافت، ربنا يتقبّل'); } catch { toast('حصلت مشكلة، جرّب تاني'); }
+        try {
+          if (s0) { await updateSadaqa(s0.id, { title, amount, frequency: freq, remind }); toast('اتعدّلت'); }
+          else { await addSadaqa({ title, amount, frequency: freq, remind }); toast('اتضافت، ربنا يتقبّل'); }
+        } catch { toast('حصلت مشكلة، جرّب تاني'); }
       }
     });
   });

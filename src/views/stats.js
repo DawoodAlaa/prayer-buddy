@@ -1,10 +1,12 @@
 import { play } from '../sound.js';
 import { ar, icon, esc, initial, dateKey, addDays, patch, countUp, days, skyline, sheet, toast, g } from '../util.js';
 import { FARD_KEYS, today } from '../prayers.js';
-import { store, setProfile } from '../store.js';
+import { store, setProfile, toggle } from '../store.js';
+import { askOath } from './oath.js';
 import { score, history, POINTS } from '../score.js';
 import { nav } from './nav.js';
 
+const NAME_OF = { fajr: 'الفجر', dhuhr: 'الظهر', asr: 'العصر', maghrib: 'المغرب', isha: 'العشاء' };
 const DAYS = ['السبت', 'الأحد', 'الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة'];
 
 function weekRange(now) {
@@ -40,7 +42,8 @@ function grid(week, idx, now, pName) {
       else if (ms === 'exc' && hs === 'exc') cls = 'exc';
       else if (ms !== 'none' || hs !== 'none') { cls = 'half'; style = `background:linear-gradient(to right,${HALF[hs][1]} 50%,${HALF[ms][0]} 50%)`; }
       if (!isDue && cls === 'none') style = 'opacity:.45';
-      return `<span class="cell ${cls}" style="--d:${i * 5 + j};${style}">${m && h ? icon('i-check', 13, '#fff') : ''}</span>`;
+      const editable = isDue && !(meExc && !m);   // my own past/current prayers can be fixed
+      return `<span class="cell ${cls}" style="--d:${i * 5 + j};${style}${editable ? ';cursor:pointer' : ''}" ${editable ? `data-cell="${dk}|${k}" role="button" tabindex="0" aria-label="عدّل ${NAME_OF[k]} يوم ${DAYS[i]}"` : ''}>${m && h ? icon('i-check', 13, '#fff') : ''}</span>`;
     }).join('');
     return `<div class="grid-row" style="${i === idx ? 'background:#EEF5F1' : ''}"><span style="font-size:14px;font-weight:700;text-align:right">${DAYS[i]}</span>${cells}</div>`;
   }).join('');
@@ -189,7 +192,7 @@ export function stats(el, go) {
           ${p ? `<span style="font-size:12px;font-weight:700" class="muted">${esc(pName)}</span><div style="display:flex;gap:6px;flex-wrap:wrap">${badgeRow(heS, false)}</div>` : ''}
         </div>
 
-        <h2 class="h2 rise" style="--i:12;margin-top:4px">الصلوات يوم بيوم</h2>
+        <div class="rise" style="--i:12;margin-top:4px;display:flex;align-items:baseline;justify-content:space-between;gap:8px"><h2 class="h2">الصلوات يوم بيوم</h2><span style="font-size:12px" class="muted">دوس على أي خانة تعدّل صلاتك</span></div>
         <div class="rise" style="--i:12;display:flex;flex-direction:column;gap:10px">${grid(week, idx, now, pName)}</div>
       </div>
       ${nav('/stats')}
@@ -198,6 +201,8 @@ export function stats(el, go) {
   };
 
   el.onclick = async e => {
+    const cell = e.target.closest('[data-cell]');
+    if (cell) return editPrayer(...cell.dataset.cell.split('|'));
     if (e.target.closest('[data-how]')) {
       sheet(`<h2 style="margin:0;font-size:20px;font-weight:800">النقط بتتحسب إزاي؟</h2>
         <div class="card" style="padding:4px 14px">${[
@@ -217,4 +222,30 @@ export function stats(el, go) {
   render();
   const off = store.onChange(render);
   return () => { off(); el.onclick = null; };
+}
+
+/** Fix one of my prayers on a past day (marking needs the oath, like everywhere else). */
+function editPrayer(dk, k) {
+  const done = store.isDone(store.me.id, dk, k);
+  const day = new Intl.DateTimeFormat('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(dk + 'T12:00'));
+  sheet(`
+    <h2 style="margin:0;font-size:20px;font-weight:800">${NAME_OF[k]} · ${day}</h2>
+    <span class="muted" style="font-size:14px">${done ? 'متعلّمة إنك صليتها.' : 'مش متعلّمة.'}</span>
+    <div style="display:flex;gap:8px">
+      ${done ? '<button class="btn danger" data-unmark style="flex:1">ماصليتهاش</button>' : `<button class="btn green" data-mark style="flex:1">${icon('i-check', 18, '#fff')}صليتها</button>`}
+      <button class="btn ghost" data-close style="flex:1">إلغاء</button>
+    </div>`,
+  (el, close) => el.addEventListener('click', async e => {
+    if (e.target.closest('[data-mark]')) {
+      close();
+      if (!(await askOath(NAME_OF[k]))) return;
+      await toggle(k, dk).catch(() => toast('حصلت مشكلة'));
+      play('done');
+    }
+    if (e.target.closest('[data-unmark]')) {
+      close();
+      await toggle(k, dk).catch(() => toast('حصلت مشكلة'));
+      play('undo');
+    }
+  }));
 }

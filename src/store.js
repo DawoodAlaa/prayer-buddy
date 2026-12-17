@@ -150,6 +150,16 @@ export const toggleSadaqa = id => {
   return call('toggleSadaqa', id, sadaqaPeriod(s.frequency));
 };
 export const deleteSadaqa = id => call('deleteSadaqa', id);
+export const updateSadaqa = (id, patch) => call('updateSadaqa', id, patch);
+/** patch: { name, shared, daysAgo } — daysAgo moves the start so the counter shows that many days */
+export const updateHabit = (id, { daysAgo, ...patch }) => {
+  const h = store.habits.find(x => x.id === id);
+  if (daysAgo != null) {
+    patch.started_at = new Date(Date.now() - daysAgo * 86400e3).toISOString();
+    patch.best_days = Math.max(h?.best_days || 0, daysAgo);
+  }
+  return call('updateHabit', id, patch);
+};
 
 export const markDhikr = (kind, on = true, date = dateKey()) =>
   store.dhikrDone(store.me.id, date, kind) === on ? Promise.resolve() : call('markDhikr', kind, date, on);

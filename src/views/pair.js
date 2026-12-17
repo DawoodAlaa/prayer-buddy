@@ -1,8 +1,8 @@
 import { url } from '../base.js';
 import { openAdhanSettings, adhanSettings } from '../adhan.js';
 import { play, soundOn, setSound } from '../sound.js';
-import { icon, esc, initial, toast, skyline, moon, patch, g } from '../util.js';
-import { store, linkPartner, pushStatus, partnerHasPush } from '../store.js';
+import { icon, esc, initial, toast, skyline, moon, patch, g, sheet } from '../util.js';
+import { store, linkPartner, pushStatus, partnerHasPush, setProfile } from '../store.js';
 import { askNotifications } from './notifyPrompt.js';
 import { nav } from './nav.js';
 
@@ -66,6 +66,11 @@ export function pair(el) {
             <span style="font-size:12px;color:#5A3B1E${iosBlocked ? ';font-weight:700' : ''}">على الآيفون: ضيف التطبيق للشاشة الرئيسية الأول (مشاركة ← إضافة للشاشة الرئيسية)</span>
             ${p && partnerPush !== null ? `<span style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:${partnerPush ? 'var(--primary)' : '#B3261E'}">${icon(partnerPush ? 'i-check' : 'i-x', 14)}${esc(p.name)} ${partnerPush ? g('مفعّل الإشعارات', 'مفعّلة الإشعارات', store.partnerFemale) : `${g('مفعّلش', 'مفعّلتش', store.partnerFemale)} الإشعارات، فالتذكير مش هيوصل${g('له', 'لها', store.partnerFemale)}`}</span>` : ''}
           </div>
+          <button class="card rise" data-profile style="--i:7;display:flex;align-items:center;gap:12px;padding:12px 14px;border:none;width:100%;text-align:right;font-family:inherit;color:var(--ink);cursor:pointer">
+            <span style="width:36px;height:36px;border-radius:18px;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;flex:none;font-weight:800">${esc(initial(me.name))}</span>
+            <div style="flex:1;display:flex;flex-direction:column"><span style="font-size:15px;font-weight:700">حسابي</span><span style="font-size:12px" class="muted">${esc(me.name)} · ${g('أخ', 'أخت', store.female)}</span></div>
+            <span style="color:var(--muted)">${icon('i-pen', 18)}</span>
+          </button>
           <button class="card rise" data-adhan-settings style="--i:7;display:flex;align-items:center;gap:12px;padding:12px 14px;border:none;width:100%;text-align:right;font-family:inherit;color:var(--ink);cursor:pointer">
             <span style="width:36px;height:36px;border-radius:18px;background:var(--cream);color:var(--orange-icon);display:flex;align-items:center;justify-content:center;flex:none">${icon('i-bell', 20)}</span>
             <div style="flex:1;display:flex;flex-direction:column"><span style="font-size:15px;font-weight:700">تنبيه دخول الوقت</span><span style="font-size:12px" class="muted">${adhanSummary()}</span></div>
@@ -86,6 +91,7 @@ export function pair(el) {
   el.onclick = async e => {
     if (e.target.closest('[data-sound]')) { setSound(!soundOn()); render(); return; }
     if (e.target.closest('[data-adhan-settings]')) { openAdhanSettings(); return; }
+    if (e.target.closest('[data-profile]')) { profileSheet(); return; }
     if (e.target.closest('#copyBtn')) {
       try { await navigator.clipboard.writeText(store.me.pair_code); } catch { /* insecure context */ }
       copied = true; render();
@@ -113,4 +119,25 @@ export function pair(el) {
   render();
   const off = store.onChange(() => { if (document.activeElement?.id !== 'code') render(); });
   return () => { off(); el.onclick = el.oninput = null; };
+}
+
+/** Edit my name and أخ/أخت. */
+function profileSheet() {
+  let gender = store.me.gender || 'm';
+  sheet(`
+    <h2 style="margin:0;font-size:20px;font-weight:800">حسابي</h2>
+    <label class="field"><span>اسمك</span><input class="input" name="name" maxlength="24" value="${esc(store.me.name)}" style="padding:0 14px" autocomplete="off"></label>
+    <div class="field"><span>انت…</span><div style="display:flex;gap:8px">${[['m', 'أخ'], ['f', 'أخت']].map(([k, l]) => `<button class="chip ${gender === k ? 'on' : ''}" data-gender="${k}" style="flex:1;height:44px;font-size:15px">${l}</button>`).join('')}</div></div>
+    <span class="err" data-err></span>
+    <button class="btn-primary" data-save>احفظ</button>`,
+  (el, close) => el.addEventListener('click', async e => {
+    const gb = e.target.closest('[data-gender]');
+    if (gb) { gender = gb.dataset.gender; el.querySelectorAll('[data-gender]').forEach(b => b.classList.toggle('on', b === gb)); }
+    if (e.target.closest('[data-save]')) {
+      const name = el.querySelector('[name=name]').value.trim();
+      if (!name) { el.querySelector('[data-err]').textContent = 'اكتب اسمك'; return; }
+      close();
+      try { await setProfile({ name, gender }); toast('اتحفظ'); } catch { toast('حصلت مشكلة، جرّب تاني'); }
+    }
+  }));
 }
